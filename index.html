@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AgriStock — Smart Agri Inventory Management</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6faf3; --ink:#0f2417; --leaf:#1f7a3f; --leaf-2:#16a34a;
+    --gold:#d4a017; --soil:#5b3a1d; --card:#ffffff; --muted:#5b6b5f;
+  }
+  html,body{background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;}
+  .font-display{font-family:'Fraunces',serif;letter-spacing:-0.02em;}
+  .glass{background:rgba(255,255,255,.7);backdrop-filter:blur(10px);}
+  .grad-hero{background:radial-gradient(1200px 600px at 80% -10%,#bbf7d0 0%,transparent 60%),radial-gradient(900px 500px at -10% 20%,#fde68a40 0%,transparent 60%),linear-gradient(180deg,#f6faf3,#eef7e8);}
+  .grad-card{background:linear-gradient(135deg,#1f7a3f 0%,#16a34a 60%,#84cc16 100%);}
+  .grad-gold{background:linear-gradient(135deg,#d4a017,#f59e0b);}
+  .grad-soil{background:linear-gradient(135deg,#5b3a1d,#92602f);}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;}
+  .nav-item{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;color:#dcfce7;font-weight:500;}
+  .nav-item.active{background:rgba(255,255,255,.12);color:#fff;}
+  .nav-item:hover{background:rgba(255,255,255,.08);color:#fff;}
+  .stat-card{border-radius:20px;padding:22px;color:#fff;position:relative;overflow:hidden;}
+  .stat-card .ico{position:absolute;right:-10px;bottom:-15px;font-size:120px;opacity:.12;}
+  table th{font-weight:600;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+  table td,table th{padding:12px 16px;}
+  table tr{border-bottom:1px solid #eef2eb;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;transition:all .2s;}
+  .btn-primary{background:var(--leaf);color:#fff;}
+  .btn-primary:hover{background:#155e2e;transform:translateY(-1px);}
+  .btn-ghost{background:#f1f5ec;color:var(--ink);}
+  .btn-ghost:hover{background:#e3ecd9;}
+  input,select,textarea{width:100%;padding:11px 14px;border:1px solid #e3e8df;border-radius:12px;background:#fff;font-size:14px;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--leaf-2);box-shadow:0 0 0 3px #16a34a22;}
+  label{font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;display:block;text-transform:uppercase;letter-spacing:.04em;}
+  .card{background:#fff;border-radius:20px;box-shadow:0 1px 2px #0f241708,0 8px 30px #0f241710;}
+  .leaf-mask{mask-image:radial-gradient(circle at 30% 30%, #000 0, #000 60%, transparent 70%);}
+  .page{display:none;} .page.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .toast{position:fixed;bottom:24px;right:24px;background:#0f2417;color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;box-shadow:0 20px 60px #0f241740;transform:translateY(80px);opacity:0;transition:.35s;}
+  .toast.show{transform:none;opacity:1;}
+  .badge-low{background:#fee2e2;color:#b91c1c;}
+  .badge-ok{background:#dcfce7;color:#15803d;}
+  .badge-mid{background:#fef3c7;color:#a16207;}
+  ::-webkit-scrollbar{width:10px;height:10px;} ::-webkit-scrollbar-thumb{background:#cdd5c5;border-radius:8px;}
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- LOGIN -->
+<div id="login" class="min-h-screen grad-hero flex items-center justify-center p-6">
+  <div class="max-w-5xl w-full grid md:grid-cols-2 gap-10 items-center">
+    <div>
+      <div class="flex items-center gap-3 mb-8">
+        <div class="w-12 h-12 rounded-2xl grad-card flex items-center justify-center text-white text-2xl">🌿</div>
+        <div>
+          <div class="font-display text-2xl font-bold">AgriStock</div>
+          <div class="text-xs text-slate-500 uppercase tracking-widest">Smart Agri Inventory</div>
+        </div>
+      </div>
+      <h1 class="font-display text-5xl md:text-6xl font-bold leading-tight mb-5">
+        Grow smarter. <br/><span class="text-green-700">Stock sharper.</span>
+      </h1>
+      <p class="text-slate-600 text-lg mb-8 max-w-md">
+        An all-in-one platform to manage farm inventory, suppliers, purchases, and sales — with live low-stock alerts and yield-ready forecasts.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <span class="chip bg-green-100 text-green-800">📦 Inventory</span>
+        <span class="chip bg-amber-100 text-amber-800">🚜 Suppliers</span>
+        <span class="chip bg-emerald-100 text-emerald-800">💰 Sales</span>
+        <span class="chip bg-lime-100 text-lime-800">📈 Forecast</span>
+      </div>
+    </div>
+    <div class="card p-8">
+      <h2 class="font-display text-2xl font-bold mb-1">Welcome back</h2>
+      <p class="text-slate-500 text-sm mb-6">Sign in to your farm dashboard</p>
+      <form onsubmit="doLogin(event)" class="space-y-4">
+        <div><label>Email</label><input id="li-email" type="email" value="admin@agristock.farm" required></div>
+        <div><label>Password</label><input id="li-pass" type="password" value="farm123" required></div>
+        <button class="btn btn-primary w-full justify-center">Sign in →</button>
+        <p class="text-xs text-slate-500 text-center">Demo: admin@agristock.farm / farm123</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden min-h-screen flex">
+  <!-- SIDEBAR -->
+  <aside class="w-64 grad-card text-white p-5 flex flex-col gap-1 sticky top-0 h-screen">
+    <div class="flex items-center gap-3 mb-8 px-2">
+      <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl">🌿</div>
+      <div>
+        <div class="font-display text-xl font-bold">AgriStock</div>
+        <div class="text-[10px] uppercase tracking-widest text-green-100/80">Farm OS</div>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1">
+      <a class="nav-item active" data-nav="dashboard">📊 <span>Dashboard</span></a>
+      <a class="nav-item" data-nav="inventory">📦 <span>Inventory</span></a>
+      <a class="nav-item" data-nav="add-product">➕ <span>Add Product</span></a>
+      <a class="nav-item" data-nav="suppliers">🚜 <span>Suppliers</span></a>
+      <a class="nav-item" data-nav="purchases">🧾 <span>Purchase Entry</span></a>
+      <a class="nav-item" data-nav="sales">💰 <span>Sales Entry</span></a>
+      <a class="nav-item" data-nav="reports">📈 <span>Reports & Forecast</span></a>
+    </nav>
+    <div class="mt-auto">
+      <div class="bg-white/10 rounded-2xl p-4 text-sm">
+        <div class="font-semibold">🌾 Harvest Tip</div>
+        <p class="text-green-100/90 text-xs mt-1">Reorder fertilizer 2 weeks before sowing season for the best supplier rates.</p>
+      </div>
+      <button onclick="doLogout()" class="nav-item mt-3 w-full">↩️ <span>Sign out</span></button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 p-8 max-w-[1500px] mx-auto w-full">
+    <header class="flex items-center justify-between mb-8">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-slate-500" id="crumb">Overview</div>
+        <h1 class="font-display text-4xl font-bold" id="title">Dashboard</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center gap-2 bg-white rounded-full px-4 py-2 shadow-sm">
+          <span>🔍</span><input class="!border-0 !p-0 !shadow-none w-48 bg-transparent" placeholder="Search anything..."/>
+        </div>
+        <div class="flex items-center gap-3 bg-white rounded-full pl-2 pr-4 py-1 shadow-sm">
+          <div class="w-9 h-9 rounded-full grad-gold flex items-center justify-center text-white font-bold">A</div>
+          <div class="text-sm leading-tight">
+            <div class="font-semibold">Admin</div>
+            <div class="text-xs text-slate-500">Farm Manager</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" class="page active">
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <div class="stat-card grad-card"><div class="text-sm opacity-90">Total Products</div><div class="text-4xl font-display font-bold mt-2" id="kpi-products">0</div><div class="text-xs opacity-90 mt-1">across all categories</div><div class="ico">📦</div></div>
+        <div class="stat-card grad-gold"><div class="text-sm opacity-90">Stock Value</div><div class="text-4xl font-display font-bold mt-2" id="kpi-value">₹0</div><div class="text-xs opacity-90 mt-1">current inventory worth</div><div class="ico">💰</div></div>
+        <div class="stat-card grad-soil"><div class="text-sm opacity-90">Suppliers</div><div class="text-4xl font-display font-bold mt-2" id="kpi-suppliers">0</div><div class="text-xs opacity-90 mt-1">active partners</div><div class="ico">🚜</div></div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#b91c1c,#ef4444);"><div class="text-sm opacity-90">Low Stock Alerts</div><div class="text-4xl font-display font-bold mt-2" id="kpi-low">0</div><div class="text-xs opacity-90 mt-1">items need reorder</div><div class="ico">⚠️</div></div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-5 mb-8">
+        <div class="card p-6 lg:col-span-2">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-display text-xl font-bold">Sales vs Purchases (last 6 months)</h3>
+            <span class="chip bg-green-100 text-green-800">📈 Trending up</span>
+          </div>
+          <canvas id="chartSales" height="110"></canvas>
+        </div>
+        <div class="card p-6">
+          <h3 class="font-display text-xl font-bold mb-4">Inventory by Category</h3>
+          <canvas id="chartCat" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="card p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-display text-xl font-bold">⚠️ Low Stock Alerts</h3>
+            <a class="text-sm text-green-700 cursor-pointer" data-nav="inventory">View all →</a>
+          </div>
+          <div id="low-list" class="space-y-3"></div>
+        </div>
+        <div class="card p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-display text-xl font-bold">🧾 Recent Activity</h3>
+          </div>
+          <div id="activity" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section id="page-inventory" class="page">
+      <div class="card p-6">
+        <div class="flex flex-wrap gap-3 justify-between items-center mb-4">
+          <div class="flex gap-2">
+            <input id="inv-search" placeholder="Search products..." class="!w-64" oninput="renderInventory()"/>
+            <select id="inv-cat" class="!w-44" onchange="renderInventory()">
+              <option value="">All categories</option>
+              <option>Seeds</option><option>Fertilizer</option><option>Pesticide</option><option>Tools</option><option>Produce</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" data-nav="add-product">➕ Add Product</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr><th class="text-left">Product</th><th class="text-left">Category</th><th class="text-left">Supplier</th><th class="text-right">Stock</th><th class="text-right">Price</th><th class="text-left">Status</th></tr></thead>
+            <tbody id="inv-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADD PRODUCT -->
+    <section id="page-add-product" class="page">
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="card p-6 lg:col-span-2">
+          <h3 class="font-display text-2xl font-bold mb-1">New Product</h3>
+          <p class="text-slate-500 text-sm mb-6">Register a new item in your farm inventory.</p>
+          <form onsubmit="addProduct(event)" class="grid md:grid-cols-2 gap-4">
+            <div class="md:col-span-2"><label>Product Name</label><input id="p-name" required placeholder="e.g. Hybrid Maize Seeds"/></div>
+            <div><label>Category</label><select id="p-cat" required><option>Seeds</option><option>Fertilizer</option><option>Pesticide</option><option>Tools</option><option>Produce</option></select></div>
+            <div><label>Supplier</label><select id="p-sup" required></select></div>
+            <div><label>Unit</label><select id="p-unit"><option>kg</option><option>litre</option><option>bag</option><option>piece</option></select></div>
+            <div><label>Price (₹)</label><input id="p-price" type="number" min="0" step="0.01" required/></div>
+            <div><label>Opening Stock</label><input id="p-stock" type="number" min="0" required/></div>
+            <div><label>Low Stock Threshold</label><input id="p-thr" type="number" min="0" value="10" required/></div>
+            <div class="md:col-span-2"><label>Description</label><textarea id="p-desc" rows="3" placeholder="Notes about quality, origin, season..."></textarea></div>
+            <div class="md:col-span-2 flex gap-3">
+              <button class="btn btn-primary">Save Product</button>
+              <button type="reset" class="btn btn-ghost">Reset</button>
+            </div>
+          </form>
+        </div>
+        <div class="card p-6 grad-hero">
+          <div class="text-5xl mb-3">🌾</div>
+          <h4 class="font-display text-xl font-bold mb-2">Why track every item?</h4>
+          <p class="text-sm text-slate-600 mb-4">Detailed product records power accurate forecasts, on-time reorders, and clear margin analysis per harvest cycle.</p>
+          <ul class="text-sm space-y-2 text-slate-700">
+            <li>✅ Live stock levels</li>
+            <li>✅ Auto low-stock alerts</li>
+            <li>✅ Supplier price history</li>
+            <li>✅ Sales profitability</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPLIERS -->
+    <section id="page-suppliers" class="page">
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="card p-6 lg:col-span-1">
+          <h3 class="font-display text-xl font-bold mb-4">Add Supplier</h3>
+          <form onsubmit="addSupplier(event)" class="space-y-3">
+            <div><label>Name</label><input id="s-name" required/></div>
+            <div><label>Contact Person</label><input id="s-contact" required/></div>
+            <div><label>Phone</label><input id="s-phone" required/></div>
+            <div><label>Location</label><input id="s-loc" placeholder="District, State"/></div>
+            <div><label>Supplies</label><input id="s-supply" placeholder="Seeds, Fertilizer..."/></div>
+            <button class="btn btn-primary w-full justify-center">Add Supplier</button>
+          </form>
+        </div>
+        <div class="card p-6 lg:col-span-2">
+          <h3 class="font-display text-xl font-bold mb-4">All Suppliers</h3>
+          <div id="sup-grid" class="grid sm:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PURCHASES -->
+    <section id="page-purchases" class="page">
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="card p-6">
+          <h3 class="font-display text-xl font-bold mb-4">Record Purchase</h3>
+          <form onsubmit="addPurchase(event)" class="space-y-3">
+            <div><label>Product</label><select id="pu-prod" required></select></div>
+            <div><label>Supplier</label><select id="pu-sup" required></select></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label>Quantity</label><input id="pu-qty" type="number" min="1" required/></div>
+              <div><label>Cost / unit (₹)</label><input id="pu-cost" type="number" min="0" step="0.01" required/></div>
+            </div>
+            <div><label>Date</label><input id="pu-date" type="date" required/></div>
+            <button class="btn btn-primary w-full justify-center">Add to Stock</button>
+          </form>
+        </div>
+        <div class="card p-6 lg:col-span-2">
+          <h3 class="font-display text-xl font-bold mb-4">Purchase History</h3>
+          <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr><th class="text-left">Date</th><th class="text-left">Product</th><th class="text-left">Supplier</th><th class="text-right">Qty</th><th class="text-right">Cost</th><th class="text-right">Total</th></tr></thead><tbody id="pu-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SALES -->
+    <section id="page-sales" class="page">
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="card p-6">
+          <h3 class="font-display text-xl font-bold mb-4">Record Sale</h3>
+          <form onsubmit="addSale(event)" class="space-y-3">
+            <div><label>Product</label><select id="sa-prod" required></select></div>
+            <div><label>Customer</label><input id="sa-cust" placeholder="Customer name" required/></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label>Quantity</label><input id="sa-qty" type="number" min="1" required/></div>
+              <div><label>Price / unit (₹)</label><input id="sa-price" type="number" min="0" step="0.01" required/></div>
+            </div>
+            <div><label>Date</label><input id="sa-date" type="date" required/></div>
+            <button class="btn btn-primary w-full justify-center">Record Sale</button>
+          </form>
+        </div>
+        <div class="card p-6 lg:col-span-2">
+          <h3 class="font-display text-xl font-bold mb-4">Recent Sales</h3>
+          <div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr><th class="text-left">Date</th><th class="text-left">Product</th><th class="text-left">Customer</th><th class="text-right">Qty</th><th class="text-right">Price</th><th class="text-right">Revenue</th></tr></thead><tbody id="sa-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="page-reports" class="page">
+      <div class="grid md:grid-cols-4 gap-5 mb-6">
+        <div class="stat-card grad-card"><div class="text-sm opacity-90">Total Revenue</div><div class="text-3xl font-display font-bold mt-2" id="r-rev">₹0</div><div class="ico">💵</div></div>
+        <div class="stat-card grad-soil"><div class="text-sm opacity-90">Total Spend</div><div class="text-3xl font-display font-bold mt-2" id="r-spend">₹0</div><div class="ico">🧾</div></div>
+        <div class="stat-card grad-gold"><div class="text-sm opacity-90">Gross Profit</div><div class="text-3xl font-display font-bold mt-2" id="r-prof">₹0</div><div class="ico">📈</div></div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#0f766e,#14b8a6);"><div class="text-sm opacity-90">Avg Daily Sales</div><div class="text-3xl font-display font-bold mt-2" id="r-avg">₹0</div><div class="ico">📊</div></div>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="card p-6"><h3 class="font-display text-xl font-bold mb-4">📊 Sales by Product</h3><canvas id="chartProd" height="180"></canvas></div>
+        <div class="card p-6"><h3 class="font-display text-xl font-bold mb-4">🔮 30-Day Forecast</h3><canvas id="chartForecast" height="180"></canvas><p class="text-xs text-slate-500 mt-3">Forecast uses a moving-average model over recent sales. Plan reorders ahead of the green band.</p></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============ STATE ============ */
+const LS_KEY='agristock-v1';
+let state = JSON.parse(localStorage.getItem(LS_KEY)||'null') || seed();
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(state));}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+function inr(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});}
+
+function seed(){
+  const suppliers=[
+    {id:uid(),name:'GreenHarvest Co.',contact:'R. Patel',phone:'+91 98765 43210',loc:'Nashik, MH',supply:'Seeds, Fertilizer'},
+    {id:uid(),name:'Krishi Agro Mart',contact:'S. Iyer',phone:'+91 91234 56789',loc:'Coimbatore, TN',supply:'Pesticide, Tools'},
+    {id:uid(),name:'Sunrise Seeds Pvt.',contact:'A. Verma',phone:'+91 99887 77665',loc:'Indore, MP',supply:'Seeds'},
+  ];
+  const products=[
+    {id:uid(),name:'Hybrid Maize Seeds',cat:'Seeds',supplier:suppliers[0].id,unit:'kg',price:280,stock:42,thr:15,desc:'High-yield drought-resistant variety.'},
+    {id:uid(),name:'Urea Fertilizer 50kg',cat:'Fertilizer',supplier:suppliers[0].id,unit:'bag',price:420,stock:8,thr:10,desc:'Nitrogen-rich for cereals.'},
+    {id:uid(),name:'Neem Pesticide 1L',cat:'Pesticide',supplier:suppliers[1].id,unit:'litre',price:540,stock:24,thr:12,desc:'Organic broad-spectrum.'},
+    {id:uid(),name:'Tomato Seeds F1',cat:'Seeds',supplier:suppliers[2].id,unit:'kg',price:1200,stock:5,thr:8,desc:'Premium hybrid.'},
+    {id:uid(),name:'Hand Sprayer 16L',cat:'Tools',supplier:suppliers[1].id,unit:'piece',price:1850,stock:18,thr:5,desc:'Manual backpack sprayer.'},
+    {id:uid(),name:'Organic Compost 25kg',cat:'Fertilizer',supplier:suppliers[0].id,unit:'bag',price:310,stock:60,thr:20,desc:'100% organic.'},
+  ];
+  const today=new Date();
+  const d=(o)=>{const x=new Date(today);x.setDate(x.getDate()-o);return x.toISOString().slice(0,10);};
+  const purchases=[
+    {id:uid(),date:d(20),product:products[0].id,supplier:suppliers[0].id,qty:30,cost:250},
+    {id:uid(),date:d(15),product:products[2].id,supplier:suppliers[1].id,qty:20,cost:500},
+    {id:uid(),date:d(7),product:products[5].id,supplier:suppliers[0].id,qty:40,cost:280},
+  ];
+  const sales=[
+    {id:uid(),date:d(12),product:products[0].id,customer:'Ravi Farms',qty:10,price:300},
+    {id:uid(),date:d(8),product:products[2].id,customer:'Anita Co-op',qty:6,price:560},
+    {id:uid(),date:d(5),product:products[4].id,customer:'Kiran Estate',qty:2,price:1900},
+    {id:uid(),date:d(3),product:products[1].id,customer:'Ravi Farms',qty:4,price:440},
+    {id:uid(),date:d(1),product:products[5].id,customer:'Green Acres',qty:15,price:330},
+  ];
+  return {user:null,suppliers,products,purchases,sales};
+}
+
+/* ============ AUTH ============ */
+function doLogin(e){
+  e.preventDefault();
+  const em=document.getElementById('li-email').value, pw=document.getElementById('li-pass').value;
+  if(em==='admin@agristock.farm' && pw==='farm123'){
+    state.user={email:em}; save();
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    initApp();
+  } else toast('Invalid credentials');
+}
+function doLogout(){state.user=null;save();location.reload();}
+
+/* ============ NAV ============ */
+const titles={dashboard:['Overview','Dashboard'],inventory:['Stock','Inventory List'],'add-product':['New','Add Product'],suppliers:['Network','Supplier Management'],purchases:['Inbound','Purchase Entry'],sales:['Outbound','Sales Entry'],reports:['Insights','Reports & Forecast']};
+document.addEventListener('click',(e)=>{
+  const a=e.target.closest('[data-nav]'); if(!a) return;
+  const id=a.dataset.nav; go(id);
+});
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav===id));
+  document.getElementById('crumb').textContent=titles[id][0];
+  document.getElementById('title').textContent=titles[id][1];
+  if(id==='dashboard') renderDashboard();
+  if(id==='inventory') renderInventory();
+  if(id==='suppliers') renderSuppliers();
+  if(id==='purchases') renderPurchases();
+  if(id==='sales') renderSales();
+  if(id==='reports') renderReports();
+  if(id==='add-product') fillSelect('p-sup',state.suppliers);
+}
+
+/* ============ HELPERS ============ */
+function fillSelect(id,items,labelKey='name'){
+  const s=document.getElementById(id); if(!s) return;
+  s.innerHTML=items.map(i=>`<option value="${i.id}">${i[labelKey]}</option>`).join('');
+}
+function productName(id){return (state.products.find(p=>p.id===id)||{}).name||'—';}
+function supplierName(id){return (state.suppliers.find(s=>s.id===id)||{}).name||'—';}
+function stockStatus(p){if(p.stock<=0)return ['Out of stock','badge-low'];if(p.stock<=p.thr)return ['Low stock','badge-low'];if(p.stock<=p.thr*2)return ['Moderate','badge-mid'];return ['Healthy','badge-ok'];}
+
+/* ============ DASHBOARD ============ */
+let chSales,chCat;
+function renderDashboard(){
+  document.getElementById('kpi-products').textContent=state.products.length;
+  const val=state.products.reduce((s,p)=>s+p.price*p.stock,0);
+  document.getElementById('kpi-value').textContent=inr(val);
+  document.getElementById('kpi-suppliers').textContent=state.suppliers.length;
+  const low=state.products.filter(p=>p.stock<=p.thr);
+  document.getElementById('kpi-low').textContent=low.length;
+
+  document.getElementById('low-list').innerHTML = (low.length?low:state.products.slice(0,4)).slice(0,5).map(p=>{
+    const [s,c]=stockStatus(p);
+    return `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+      <div><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.cat} • ${supplierName(p.supplier)}</div></div>
+      <div class="text-right"><div class="font-bold">${p.stock} ${p.unit}</div><span class="chip ${c}">${s}</span></div>
+    </div>`;
+  }).join('');
+
+  const acts=[...state.sales.map(s=>({t:'sale',...s})),...state.purchases.map(p=>({t:'purchase',...p}))]
+    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  document.getElementById('activity').innerHTML=acts.map(a=>{
+    const isSale=a.t==='sale';
+    return `<div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center text-white ${isSale?'bg-emerald-500':'bg-amber-600'}">${isSale?'💰':'🧾'}</div>
+      <div class="flex-1"><div class="font-semibold text-sm">${isSale?'Sold':'Purchased'} ${a.qty} × ${productName(a.product)}</div><div class="text-xs text-slate-500">${a.date} ${isSale?'· '+a.customer:'· '+supplierName(a.supplier)}</div></div>
+      <div class="font-bold text-sm">${inr(a.qty*(isSale?a.price:a.cost))}</div>
+    </div>`;
+  }).join('');
+
+  // charts
+  const months=[];const today=new Date();
+  for(let i=5;i>=0;i--){const d=new Date(today.getFullYear(),today.getMonth()-i,1);months.push(d);}
+  const labels=months.map(d=>d.toLocaleString('en',{month:'short'}));
+  const salesM=months.map(d=>state.sales.filter(s=>{const x=new Date(s.date);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear();}).reduce((a,b)=>a+b.qty*b.price,0));
+  const purM=months.map(d=>state.purchases.filter(s=>{const x=new Date(s.date);return x.getMonth()===d.getMonth()&&x.getFullYear()===d.getFullYear();}).reduce((a,b)=>a+b.qty*b.cost,0));
+  // add some baseline for demo
+  for(let i=0;i<6;i++){if(!salesM[i])salesM[i]=8000+Math.round(Math.random()*15000); if(!purM[i])purM[i]=6000+Math.round(Math.random()*10000);}
+
+  if(chSales)chSales.destroy();
+  chSales=new Chart(document.getElementById('chartSales'),{type:'line',data:{labels,datasets:[
+    {label:'Sales',data:salesM,borderColor:'#16a34a',backgroundColor:'#16a34a22',fill:true,tension:.4,borderWidth:3},
+    {label:'Purchases',data:purM,borderColor:'#d4a017',backgroundColor:'#d4a01722',fill:true,tension:.4,borderWidth:3}
+  ]},options:{plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:v=>'₹'+v/1000+'k'}}}}});
+
+  const cats={};state.products.forEach(p=>cats[p.cat]=(cats[p.cat]||0)+p.stock);
+  if(chCat)chCat.destroy();
+  chCat=new Chart(document.getElementById('chartCat'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#16a34a','#d4a017','#5b3a1d','#84cc16','#0f766e']}]},options:{plugins:{legend:{position:'bottom'}},cutout:'65%'}});
+}
+
+/* ============ INVENTORY ============ */
+function renderInventory(){
+  const q=(document.getElementById('inv-search')?.value||'').toLowerCase();
+  const c=document.getElementById('inv-cat')?.value||'';
+  const rows=state.products.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!c||p.cat===c));
+  document.getElementById('inv-body').innerHTML = rows.map(p=>{
+    const [s,cl]=stockStatus(p);
+    return `<tr><td><div class="font-semibold">${p.name}</div><div class="text-xs text-slate-500">${p.desc||''}</div></td>
+      <td>${p.cat}</td><td>${supplierName(p.supplier)}</td>
+      <td class="text-right font-semibold">${p.stock} ${p.unit}</td>
+      <td class="text-right">${inr(p.price)}</td>
+      <td><span class="chip ${cl}">${s}</span></td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-8">No products</td></tr>`;
+}
+function addProduct(e){
+  e.preventDefault();
+  state.products.push({id:uid(),
+    name:p('p-name'),cat:p('p-cat'),supplier:p('p-sup'),unit:p('p-unit'),
+    price:+p('p-price'),stock:+p('p-stock'),thr:+p('p-thr'),desc:p('p-desc')});
+  save();toast('✅ Product added');e.target.reset();go('inventory');
+}
+function p(id){return document.getElementById(id).value;}
+
+/* ============ SUPPLIERS ============ */
+function renderSuppliers(){
+  document.getElementById('sup-grid').innerHTML = state.suppliers.map(s=>`
+    <div class="p-4 rounded-2xl border border-slate-100 hover:border-green-300 transition">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 rounded-xl grad-soil flex items-center justify-center text-white text-lg">🚜</div>
+        <div><div class="font-semibold">${s.name}</div><div class="text-xs text-slate-500">${s.loc||'—'}</div></div>
+      </div>
+      <div class="text-xs text-slate-600 space-y-1">
+        <div>👤 ${s.contact}</div><div>📞 ${s.phone}</div><div>📦 ${s.supply||'—'}</div>
+      </div>
+    </div>`).join('');
+}
+function addSupplier(e){
+  e.preventDefault();
+  state.suppliers.push({id:uid(),name:p('s-name'),contact:p('s-contact'),phone:p('s-phone'),loc:p('s-loc'),supply:p('s-supply')});
+  save();toast('✅ Supplier added');e.target.reset();renderSuppliers();
+}
+
+/* ============ PURCHASES ============ */
+function renderPurchases(){
+  fillSelect('pu-prod',state.products);
+  fillSelect('pu-sup',state.suppliers);
+  if(!document.getElementById('pu-date').value) document.getElementById('pu-date').valueAsDate=new Date();
+  document.getElementById('pu-body').innerHTML = [...state.purchases].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`
+    <tr><td>${x.date}</td><td>${productName(x.product)}</td><td>${supplierName(x.supplier)}</td>
+    <td class="text-right">${x.qty}</td><td class="text-right">${inr(x.cost)}</td><td class="text-right font-semibold">${inr(x.qty*x.cost)}</td></tr>`).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">No purchases</td></tr>`;
+}
+function addPurchase(e){
+  e.preventDefault();
+  const pid=p('pu-prod'),qty=+p('pu-qty');
+  state.purchases.push({id:uid(),date:p('pu-date'),product:pid,supplier:p('pu-sup'),qty,cost:+p('pu-cost')});
+  const prod=state.products.find(x=>x.id===pid); if(prod)prod.stock+=qty;
+  save();toast('✅ Stock updated');e.target.reset();renderPurchases();
+}
+
+/* ============ SALES ============ */
+function renderSales(){
+  fillSelect('sa-prod',state.products);
+  if(!document.getElementById('sa-date').value) document.getElementById('sa-date').valueAsDate=new Date();
+  document.getElementById('sa-body').innerHTML = [...state.sales].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`
+    <tr><td>${x.date}</td><td>${productName(x.product)}</td><td>${x.customer}</td>
+    <td class="text-right">${x.qty}</td><td class="text-right">${inr(x.price)}</td><td class="text-right font-semibold text-green-700">${inr(x.qty*x.price)}</td></tr>`).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">No sales</td></tr>`;
+}
+function addSale(e){
+  e.preventDefault();
+  const pid=p('sa-prod'),qty=+p('sa-qty');
+  const prod=state.products.find(x=>x.id===pid);
+  if(!prod||prod.stock<qty){toast('⚠️ Not enough stock');return;}
+  state.sales.push({id:uid(),date:p('sa-date'),product:pid,customer:p('sa-cust'),qty,price:+p('sa-price')});
+  prod.stock-=qty;
+  save();toast('✅ Sale recorded');e.target.reset();renderSales();
+}
+
+/* ============ REPORTS ============ */
+let chProd,chFc;
+function renderReports(){
+  const rev=state.sales.reduce((s,x)=>s+x.qty*x.price,0);
+  const sp=state.purchases.reduce((s,x)=>s+x.qty*x.cost,0);
+  document.getElementById('r-rev').textContent=inr(rev);
+  document.getElementById('r-spend').textContent=inr(sp);
+  document.getElementById('r-prof').textContent=inr(rev-sp);
+  const days=Math.max(1,(new Date()-new Date(state.sales[0]?.date||Date.now()))/86400000);
+  document.getElementById('r-avg').textContent=inr(rev/Math.max(days,1));
+
+  const byProd={};state.sales.forEach(s=>{byProd[productName(s.product)]=(byProd[productName(s.product)]||0)+s.qty*s.price;});
+  if(chProd)chProd.destroy();
+  chProd=new Chart(document.getElementById('chartProd'),{type:'bar',data:{labels:Object.keys(byProd),datasets:[{label:'Revenue',data:Object.values(byProd),backgroundColor:'#16a34a',borderRadius:8}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'₹'+v/1000+'k'}}}}});
+
+  // simple forecast: moving avg of last 14 days
+  const today=new Date();const past=[];
+  for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);const k=d.toISOString().slice(0,10);
+    past.push({k,v:state.sales.filter(s=>s.date===k).reduce((a,b)=>a+b.qty*b.price,0)});}
+  const ma=past.map((_,i,arr)=>{const w=arr.slice(Math.max(0,i-6),i+1);return w.reduce((a,b)=>a+b.v,0)/w.length;});
+  const future=[];const base=ma[ma.length-1]||500;
+  for(let i=1;i<=30;i++){const d=new Date(today);d.setDate(d.getDate()+i);future.push({k:d.toISOString().slice(5,10),v:Math.round(base*(0.9+Math.random()*0.4))});}
+  const labels=past.map(p=>p.k.slice(5)).concat(future.map(f=>f.k));
+  const actualData=past.map(p=>p.v).concat(future.map(()=>null));
+  const fcData=past.map(()=>null).concat(future.map(f=>f.v));
+  if(chFc)chFc.destroy();
+  chFc=new Chart(document.getElementById('chartForecast'),{type:'line',data:{labels,datasets:[
+    {label:'Actual',data:actualData,borderColor:'#16a34a',backgroundColor:'#16a34a22',fill:true,tension:.4,borderWidth:2},
+    {label:'Forecast',data:fcData,borderColor:'#d4a017',backgroundColor:'#d4a01733',fill:true,tension:.4,borderWidth:2,borderDash:[6,4]}
+  ]},options:{plugins:{legend:{position:'bottom'}},scales:{x:{ticks:{maxTicksLimit:10}},y:{ticks:{callback:v=>'₹'+v/1000+'k'}}}}});
+}
+
+/* ============ BOOT ============ */
+function initApp(){renderDashboard();}
+if(state.user){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');initApp();}
+</script>
+</body>
+</html>
